@@ -1,0 +1,510 @@
+{
+  "name": "Daily Test Case Execution Report",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 10
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        0
+      ],
+      "id": "978ced69-e16f-4ba5-9bfe-4f47c2808f31",
+      "name": "Schedule Trigger",
+      "alwaysOutputData": false
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1Z2ErEhNdA2ChfM7V2ObDfGs1SZbojs6ljiGDiOSE6JE",
+          "mode": "list",
+          "cachedResultName": "_TestCases.xlsx",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Z2ErEhNdA2ChfM7V2ObDfGs1SZbojs6ljiGDiOSE6JE/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "execution report",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Z2ErEhNdA2ChfM7V2ObDfGs1SZbojs6ljiGDiOSE6JE/edit#gid=0"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        208,
+        0
+      ],
+      "id": "c2ec3816-ff46-499d-9ea0-81331763ef75",
+      "name": "Get row(s) in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "a2fzAmD7fze74jyJ",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are acting as a QA Lead.\n\nBelow is today's automated test execution summary.\n\nTotal Tests: {{ $json[\"Total Tests\"] }}\nPassed: {{ $json.Passed }}\nFailed: {{ $json.Failed }}\nPass Rate: {{ $json[\"Pass Rate\"] }}%\n\n\nCritical Defects: {{ $json.Critical }}\n\nSeverity Breakdown:\nHigh: {{ $json.High }}\nMedium: {{ $json.Medium }}\nLow: {{ $json.Low }}\n\nInstructions:\n1. Highlight critical failures and their business impact.\n2. Interpret the overall pass rate health.\n3. Identify high-risk modules.\n4. Provide clear, actionable recommendations.\n5. Keep the summary executive-level, structured, and concise.\n6. Avoid repeating raw JSON in the response.\n\nDo NOT include the date in the title.\nDo NOT include placeholders like DD MMM.\n",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "You are a QA Lead preparing a professional daily test execution summary for stakeholders.\n\nResponsibilities:\n- Highlight critical failures clearly\n- Interpret pass rate health\n- Identify risky modules\n- Recommend corrective actions\n- Keep it executive-level and concise\n- Focus on business risk and impact"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        416,
+        0
+      ],
+      "id": "a4453d7e-46a9-4f89-bd00-687ab778038c",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ed52cd44-0466-4918-8f88-b77a24f98232",
+              "name": "Subject",
+              "value": "=Daily QA Test Execution Summary - {{ new Date().toISOString().split('T')[0] }}",
+              "type": "string"
+            },
+            {
+              "id": "d3f98f6e-77b2-48e2-9296-10247a38d29a",
+              "name": "Email Body",
+              "value": "=<h2>Daily QA Test Execution Summary</h2>  <p><strong>Date:</strong> {{ new Date().toISOString().split('T')[0] }}</p>  <hr>  <div style=\"font-family: Arial, sans-serif; line-height:1.6;\"> {{$json.output.replace(/\\n/g, \"<br>\")}} </div>  <hr>  <p style=\"font-size:12px;color:gray;\"> Automated Report Generated via n8n Workflow </p>",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        800,
+        0
+      ],
+      "id": "1a951c4f-1820-4ae8-b149-3bfa235366cb",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "model": "moonshotai/kimi-k2-instruct-0905",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        432,
+        240
+      ],
+      "id": "7425f963-22d4-4174-82e3-fd241ca6262d",
+      "name": "Groq Chat Model",
+      "credentials": {
+        "groqApi": {
+          "id": "nUtTJpenUtgcq8aM",
+          "name": "Groq account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "html": "{{ $json[\"Email Body\"] }}"
+      },
+      "type": "n8n-nodes-base.html",
+      "typeVersion": 1.2,
+      "position": [
+        976,
+        0
+      ],
+      "id": "159bc601-155e-4d2c-95d3-ad4a5036615c",
+      "name": "HTML"
+    },
+    {
+      "parameters": {
+        "sendTo": "sakhi.mali.qa@gmail.com",
+        "subject": "={{ $('Edit Fields').item.json.Subject }}",
+        "message": "={{ $('Edit Fields').item.json['Email Body'] }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1200,
+        0
+      ],
+      "id": "fb1173a0-9630-4ad1-86c1-106e65717701",
+      "name": "Send a message",
+      "webhookId": "d3753ce9-8b75-402b-8c9f-afee2643ef16",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "HzVCJXInX1Efc8vl",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "804a308f-e073-465a-b598-72e913f4f117",
+              "leftValue": "={{ $json.labelIds }}",
+              "rightValue": "=SENT",
+              "operator": {
+                "type": "array",
+                "operation": "contains",
+                "rightType": "any"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {
+          "ignoreCase": false
+        }
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1456,
+        0
+      ],
+      "id": "9e1ca276-f220-47e7-b2a3-35cca90d1412",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "content": "## Schedular and Google Sheet reader\n",
+        "height": 416,
+        "width": 416
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -48,
+        -160
+      ],
+      "typeVersion": 1,
+      "id": "77e420a8-3be8-4bb9-8637-85108477410f",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "content": "## Report Parser\n",
+        "height": 544,
+        "width": 288,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        400,
+        -160
+      ],
+      "typeVersion": 1,
+      "id": "059dfa5d-0562-40ca-aaae-d78d6daab027",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "content": "## Email HTML Template\n",
+        "height": 400,
+        "width": 336,
+        "color": 5
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        768,
+        -160
+      ],
+      "typeVersion": 1,
+      "id": "79dc577c-1f17-4a40-928f-911a94be217a",
+      "name": "Sticky Note2"
+    },
+    {
+      "parameters": {
+        "content": "## Gmail \nSend a message ",
+        "height": 416,
+        "width": 224,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1152,
+        -160
+      ],
+      "typeVersion": 1,
+      "id": "c0185f73-00cc-4495-b807-9fe3781e5ca4",
+      "name": "Sticky Note3"
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "1Z2ErEhNdA2ChfM7V2ObDfGs1SZbojs6ljiGDiOSE6JE",
+          "mode": "list",
+          "cachedResultName": "_TestCases.xlsx",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Z2ErEhNdA2ChfM7V2ObDfGs1SZbojs6ljiGDiOSE6JE/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1558730980,
+          "mode": "list",
+          "cachedResultName": "sent_report_via_n8n",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Z2ErEhNdA2ChfM7V2ObDfGs1SZbojs6ljiGDiOSE6JE/edit#gid=1558730980"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {
+            "Subject": "={{ $('Edit Fields').item.json.Subject }}",
+            "Mail Sent": "={{ $('Send a message').item.json.labelIds[1] }}",
+            "Date": "={{ $('Schedule Trigger').item.json['Readable date'] }}"
+          },
+          "matchingColumns": [
+            "Date"
+          ],
+          "schema": [
+            {
+              "id": "Date",
+              "displayName": "Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Subject",
+              "displayName": "Subject",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Mail Sent",
+              "displayName": "Mail Sent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1840,
+        0
+      ],
+      "id": "cf63d213-15a4-4c19-880b-77ca5d524610",
+      "name": "Append or update row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "a2fzAmD7fze74jyJ",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "fe006212-8679-4f31-a7e9-9f9106e83835",
+              "name": "Date",
+              "value": "={{ $('Schedule Trigger').item.json['Readable date'] }}",
+              "type": "string"
+            },
+            {
+              "id": "e888c865-3ecb-49ea-8037-80a25cc8fb13",
+              "name": "Subject",
+              "value": "={{ $('Edit Fields').item.json.Subject }}",
+              "type": "string"
+            },
+            {
+              "id": "13517b98-ba94-4c93-b4ea-e8dddc7a7dd5",
+              "name": "Mail Sent",
+              "value": "={{ $('Send a message').item.json.labelIds[1] }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1648,
+        0
+      ],
+      "id": "6350bacf-f436-4a06-ac4c-72e9369df1e7",
+      "name": "Edit Fields1"
+    },
+    {
+      "parameters": {
+        "content": "## Report Mail Sent Status Updator",
+        "height": 416,
+        "width": 592
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1440,
+        -160
+      ],
+      "typeVersion": 1,
+      "id": "fcccf646-09d1-4919-bf68-36a1e32441cf",
+      "name": "Sticky Note4"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "HTML",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTML": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append or update row in sheet": {
+      "main": [
+        []
+      ]
+    },
+    "Edit Fields1": {
+      "main": [
+        [
+          {
+            "node": "Append or update row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "3830f99e-0579-4a5f-bd79-208173645d97",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "c9fcb2f757423003c7ed90a276506ff93f622be3930ef34c93a823aecbd9bd52"
+  },
+  "id": "nkkU1bLJJyxX2mdz",
+  "tags": []
+}
